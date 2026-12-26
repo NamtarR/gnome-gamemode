@@ -14,27 +14,31 @@ export default class GameModeExtension extends Extension {
 	private gameMode: GameMode = GameMode.Default;
 
 	enable(): void {
+		const syncUiWithGameMode = () => {
+			indicatorIcon.iconName = this.gameMode.icon;
+			toggle.iconName = this.gameMode.icon;
+			toggle.subtitle = this.gameMode.title;
+
+			toggle.set_checked(this.gameMode !== GameMode.Default);
+		};
+
 		this.indicator = new SystemIndicator();
 		const indicatorIcon = this.indicator._addIndicator();
-		indicatorIcon.iconName = this.gameMode.icon;
 
 		const toggle = new QuickMenuToggle();
 		toggle.title = "Game Mode";
-		toggle.subtitle = this.gameMode.title;
-		toggle.iconName = this.gameMode.icon;
-		toggle.checked = this.gameMode !== GameMode.Default;
+		toggle.connect("clicked", () => {
+			this.gameMode =
+				this.gameMode === GameMode.Default ? GameMode.Hdr : GameMode.Default;
+			syncUiWithGameMode();
+		});
 
 		Object.values(GameMode).forEach((mode) => {
 			const menuItem = new PopupImageMenuItem(mode.title, mode.icon);
 			menuItem.connect("activate", (_) => {
 				this.gameMode = mode;
-				toggle.subtitle = mode.title;
-				toggle.iconName = mode.icon;
-				indicatorIcon.iconName = mode.icon;
-
-				toggle.set_checked(this.gameMode !== GameMode.Default);
+				syncUiWithGameMode();
 			});
-
 			toggle.menu.addMenuItem(menuItem);
 		});
 
@@ -44,6 +48,8 @@ export default class GameModeExtension extends Extension {
 			"visible",
 			GObject.BindingFlags.SYNC_CREATE,
 		);
+
+		syncUiWithGameMode();
 
 		this.indicator.quickSettingsItems.push(toggle);
 
@@ -56,9 +62,5 @@ export default class GameModeExtension extends Extension {
 		});
 		this.indicator?.destroy();
 		this.indicator = null;
-	}
-
-	selectGameMode(mode: GameMode): void {
-		this.gameMode = mode;
 	}
 }
