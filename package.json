@@ -1,0 +1,28 @@
+{
+	"name": "gnome-gamemode",
+	"version": "0.0.1",
+	"description": "An extension to turn on HDR and adjust monitor settings from top panel",
+	"type": "module",
+	"private": true,
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/namtarr/gnome-gamemode.git"
+	},
+	"author": "Anton Tarasov <namtarr123@gmail.com>",
+	"license": "MIT",
+	"bugs": {
+		"url": "https://github.com/namtarr/gnome-gamemode/issues"
+	},
+	"homepage": "https://github.com/namtarr/gnome-gamemode",
+	"sideEffects": false,
+	"scripts": {
+		"build": "tsc"
+	},
+	"devDependencies": {
+		"typescript": "^7.1.2"
+	},
+	"dependencies": {
+		"@girs/gjs": "^5.6.0",
+		"@girs/gnome-shell": "^51.0.1"
+	}
+}

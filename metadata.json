@@ -1,0 +1,7 @@
+{
+	"name": "GameMode",
+	"description": "An extension to turn on HDR and adjust monitor settings from top panel",
+	"uuid": "gamemode@namtarr.com",
+	"url": "https://github.com/namtarr/gnome-gamemode",
+	"shell-version": ["51"]
+}
