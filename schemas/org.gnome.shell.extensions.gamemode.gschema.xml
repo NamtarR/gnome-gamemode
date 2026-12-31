@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<schemalist>
+    <enum id="com.namtarr.gamemode.GameMode">
+        <value nick="default" value="0" />
+        <value nick="hdr" value="1" />
+        <value nick="fake_hdr" value="2" />
+    </enum>
+
+    <schema
+        id="org.gnome.shell.extensions.gamemode"
+        path="/org/gnome/shell/extensions/gamemode/"
+    >
+        <key name="gamemode-current" enum="com.namtarr.gamemode.GameMode">
+            <default>'default'</default>
+            <summary>Current game mode</summary>
+            <description>Currently selected game mode</description>
+        </key>
+        <key name="gamemode-previous" enum="com.namtarr.gamemode.GameMode">
+            <default>'default'</default>
+            <summary>Previous game mode</summary>
+            <description>Previously selected game mode</description>
+        </key>
+    </schema>
+</schemalist>

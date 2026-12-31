@@ -7,19 +7,26 @@ import {
 	SystemIndicator,
 } from "resource:///org/gnome/shell/ui/quickSettings.js";
 import { GameMode } from "./gamemode.js";
+import { GameModeSettings } from "./settings.js";
 
 export default class GameModeExtension extends Extension {
 	private indicator: SystemIndicator | null = null;
-
-	private gameMode: GameMode = GameMode.Default;
+	private settings: GameModeSettings | null = null;
 
 	enable(): void {
-		const syncUiWithGameMode = () => {
-			indicatorIcon.iconName = this.gameMode.icon;
-			toggle.iconName = this.gameMode.icon;
-			toggle.subtitle = this.gameMode.title;
+		// Every time GameMode is saved to settings, this will sync UI with current value
+		const settings = new GameModeSettings(this.getSettings(), (gameMode) => {
+			syncUiWithGameMode(gameMode);
+		});
+		this.settings = settings;
 
-			toggle.set_checked(this.gameMode !== GameMode.Default);
+		// Set correct UI state according to selected GameMode
+		const syncUiWithGameMode = (gameMode: GameMode) => {
+			indicatorIcon.iconName = gameMode.icon;
+			toggle.iconName = gameMode.icon;
+			toggle.subtitle = gameMode.title;
+
+			toggle.set_checked(gameMode !== GameMode.Default);
 		};
 
 		this.indicator = new SystemIndicator();
@@ -28,16 +35,24 @@ export default class GameModeExtension extends Extension {
 		const toggle = new QuickMenuToggle();
 		toggle.title = "Game Mode";
 		toggle.connect("clicked", () => {
-			this.gameMode =
-				this.gameMode === GameMode.Default ? GameMode.Hdr : GameMode.Default;
-			syncUiWithGameMode();
+			const currentGameMode = settings.getCurrentGameMode();
+
+			if (currentGameMode === GameMode.Default) {
+				const previousGameMode = settings.getPreviousGameMode();
+				settings.setCurrentGameMode(
+					previousGameMode === GameMode.Default
+						? GameMode.Hdr
+						: previousGameMode,
+				);
+			} else {
+				settings.setCurrentGameMode(GameMode.Default);
+			}
 		});
 
-		Object.values(GameMode).forEach((mode) => {
-			const menuItem = new PopupImageMenuItem(mode.title, mode.icon);
+		Object.values(GameMode).forEach((gameMode) => {
+			const menuItem = new PopupImageMenuItem(gameMode.title, gameMode.icon);
 			menuItem.connect("activate", (_) => {
-				this.gameMode = mode;
-				syncUiWithGameMode();
+				settings.setCurrentGameMode(gameMode);
 			});
 			toggle.menu.addMenuItem(menuItem);
 		});
@@ -49,7 +64,7 @@ export default class GameModeExtension extends Extension {
 			GObject.BindingFlags.SYNC_CREATE,
 		);
 
-		syncUiWithGameMode();
+		syncUiWithGameMode(settings.getCurrentGameMode());
 
 		this.indicator.quickSettingsItems.push(toggle);
 
@@ -57,6 +72,8 @@ export default class GameModeExtension extends Extension {
 	}
 
 	disable(): void {
+		this.settings?.destroy();
+		this.settings = null;
 		this.indicator?.quickSettingsItems.forEach((item) => {
 			item.destroy();
 		});
