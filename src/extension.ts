@@ -7,7 +7,7 @@ import {
 	SystemIndicator,
 } from "resource:///org/gnome/shell/ui/quickSettings.js";
 import { GameMode } from "./gamemode.js";
-import { getHdrState } from "./hdr.js";
+import { getHdrState, setHdrState } from "./hdr.js";
 import { GameModeSettings } from "./settings.js";
 
 export default class GameModeExtension extends Extension {
@@ -15,17 +15,15 @@ export default class GameModeExtension extends Extension {
 	private settings: GameModeSettings | null = null;
 
 	enable(): void {
-		getHdrState()
-			.then((hdrState) => {
-				log(JSON.stringify(hdrState));
-			})
-			.catch((error) => {
-				logError(error);
-			});
-
 		// Every time GameMode is saved to settings, this will sync UI with current value
 		const settings = new GameModeSettings(this.getSettings(), (gameMode) => {
-			syncUiWithGameMode(gameMode);
+			const hdrEnabled = gameMode === GameMode.Hdr;
+
+			setHdrState(hdrEnabled).then((hdrState) => {
+				if (hdrState.enabled === hdrEnabled) {
+					syncUiWithGameMode(gameMode);
+				}
+			});
 		});
 		this.settings = settings;
 
@@ -65,6 +63,12 @@ export default class GameModeExtension extends Extension {
 				settings.setCurrentGameMode(gameMode);
 			});
 			toggle.menu.addMenuItem(menuItem);
+
+			if (gameMode === GameMode.Hdr) {
+				getHdrState().then((hdrState) => {
+					menuItem.sensitive = hdrState.available;
+				});
+			}
 		});
 
 		toggle.bind_property(

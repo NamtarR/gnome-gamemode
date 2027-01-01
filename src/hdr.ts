@@ -114,8 +114,8 @@ type MonitorConfig = [
 
 // a{sv}
 type MonitorConfigProperties = {
-	underscanning: boolean;
-	"color-mode": number;
+	underscanning?: GLib.Variant;
+	"color-mode": GLib.Variant;
 };
 
 // a{sv}
@@ -137,7 +137,9 @@ async function getCurrentState(): Promise<GetCurrentStateResult> {
 		null,
 	);
 
-	return packedResult.recursiveUnpack<GetCurrentStateResult>();
+	const unpackedResult = packedResult.recursiveUnpack<GetCurrentStateResult>();
+	log(JSON.stringify(unpackedResult));
+	return unpackedResult;
 }
 
 async function applyMonitorsConfig(
@@ -167,6 +169,12 @@ const ColorMode = {
 	default: 0,
 	bt2100: 1,
 	sdrNative: 2,
+};
+
+const ConfigMethod = {
+	verify: 0,
+	temporary: 1,
+	persistent: 2,
 };
 
 export type HdrState = {
@@ -218,6 +226,71 @@ export async function getHdrState(): Promise<HdrState> {
 	};
 }
 
-export async function setHdrState(enabled: boolean): Promise<HdrState> {
-	throw Error();
+export async function setHdrState(hdrEnabled: boolean): Promise<HdrState> {
+	const [serial, monitors, logicalMonitors, _] = await getCurrentState();
+
+	const logicalMonitorsConfigs = logicalMonitors.map((logicalMonitor) => {
+		const monitorsConfigs = logicalMonitor[5].map((actualMonitor) => {
+			const monitor = monitors.find((monitor) => {
+				return monitor[0][0] === actualMonitor[0];
+			});
+			if (!monitor) {
+				throw Error(
+					`Couldn't find monitor for logical monitor at ${actualMonitor[0]}`,
+				);
+			}
+			// logicalMonitor.primary && hdrEnabled
+			return monitorConfig(monitor, logicalMonitor[4] && hdrEnabled);
+		});
+
+		return [
+			logicalMonitor[0],
+			logicalMonitor[1],
+			logicalMonitor[2],
+			logicalMonitor[3],
+			logicalMonitor[4],
+			monitorsConfigs,
+		];
+	});
+
+	const request = [
+		serial,
+		ConfigMethod.temporary,
+		logicalMonitorsConfigs,
+		{} as ApplyConfigurationProperties,
+	] as ApplyMonitorsConfigRequest;
+
+	return applyMonitorsConfig(request).then(getHdrState);
+}
+
+function monitorConfig(monitor: Monitor, hdrEnabled: boolean): MonitorConfig {
+	const currentMode = monitor[1].find((mode) => {
+		// mode.properties.is-current === true
+		return mode[6]?.["is-current"] === true;
+	});
+
+	if (!currentMode) {
+		throw Error(`Couldn't find current mode for monitor ${monitor[0][0]}`);
+	}
+
+	const supportedColorModes = monitor[2]["supported-color-modes"] ?? [
+		ColorMode.default,
+	];
+	const colorMode = hdrEnabled ? ColorMode.bt2100 : ColorMode.default;
+
+	if (!supportedColorModes.includes(colorMode)) {
+		throw Error(
+			`Can't set an unsupported color mode ${colorMode} for monitor ${monitor[0][0]}`,
+		);
+	}
+
+	return [
+		// monitor.info.connector
+		monitor[0][0],
+		// mode.modeId
+		currentMode[0],
+		{
+			"color-mode": new GLib.Variant("u", colorMode),
+		},
+	];
 }
