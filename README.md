@@ -28,3 +28,7 @@ This extension makes toggling these modes on and off so much quicker and lets me
 - [ ] Should better sync selected UI state with actual operations (currently might break in case of failures)
 - [ ] Should properly track new monitors
 - [ ] BUG: might disable HDR for non-primary monitor
+
+### AI
+
+This project serves several purposes: it actually solves the problem described above for me, and it also lets me forget about agents, AI, tokens and all that crap that we now have, and have fun exploring and building something from scratch. Thus, this one's made by me alone without the help of AI.
