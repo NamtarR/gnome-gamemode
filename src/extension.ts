@@ -7,6 +7,7 @@ import {
 	SystemIndicator,
 } from "resource:///org/gnome/shell/ui/quickSettings.js";
 import { GameMode } from "./gamemode.js";
+import { getHdrState } from "./hdr.js";
 import { GameModeSettings } from "./settings.js";
 
 export default class GameModeExtension extends Extension {
@@ -14,6 +15,14 @@ export default class GameModeExtension extends Extension {
 	private settings: GameModeSettings | null = null;
 
 	enable(): void {
+		getHdrState()
+			.then((hdrState) => {
+				log(JSON.stringify(hdrState));
+			})
+			.catch((error) => {
+				logError(error);
+			});
+
 		// Every time GameMode is saved to settings, this will sync UI with current value
 		const settings = new GameModeSettings(this.getSettings(), (gameMode) => {
 			syncUiWithGameMode(gameMode);
@@ -37,6 +46,7 @@ export default class GameModeExtension extends Extension {
 		toggle.connect("clicked", () => {
 			const currentGameMode = settings.getCurrentGameMode();
 
+			// Toggle GameMode between Default and what was previously used
 			if (currentGameMode === GameMode.Default) {
 				const previousGameMode = settings.getPreviousGameMode();
 				settings.setCurrentGameMode(
